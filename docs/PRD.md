@@ -30,11 +30,11 @@ The app is also a project for learning Rust and React, so readable code is a req
 - Replacing Immich's own album pages: no photo viewing, uploading or editing.
 - Public share links.
 - Managing albums that other people own.
-- Serving several people, each with their own Immich key.
+- A page for managing API keys or users. Both are set up outside the app.
 
 ## 3. User
 
-One user: Tibor, the owner of the albums, in a desktop browser. **[assumed]** The people who receive the albums never open this app; they see the albums in Immich.
+About 5 people: Tibor and family members who have an Immich account. Each one manages only their own albums, in a desktop browser. **[assumed]** People who only receive albums do not need this app; they see the albums in Immich.
 
 ## 4. Main flow
 
@@ -48,7 +48,7 @@ One user: Tibor, the owner of the albums, in a desktop browser. **[assumed]** Th
 
 ### Album list
 
-- **F1** List every album the API key's user owns, and no others.
+- **F1** List every album the signed-in user owns, and no others.
 - **F2** Each row shows the album name, item count, and the users it is shared with, including their roles. The owner is not listed as a share.
 - **F3** Loading, empty and error states are distinct. "No albums" must never be shown when Immich could not be reached.
 
@@ -87,11 +87,17 @@ One user: Tibor, the owner of the albums, in a desktop browser. **[assumed]** Th
 - **F17** After a run, failed albums can be retried without selecting them again. **[assumed]**
 - **F18** The album list shows the new state after a run.
 
+### Signed-in user
+
+- **F19** The app uses the Immich API key that belongs to the signed-in Google account. Users never enter or see a key.
+- **F20** Always show which Immich account is in use. **[assumed]**
+- **F21** Someone without a configured key gets a message that says so, and nothing is read from or written to Immich.
+
 ## 6. Non-functional requirements
 
-- **N1 Secrets.** The Immich URL and API key come from environment variables. The key never reaches the browser, the logs or Git. This repository is public, so a committed key must be treated as leaked and replaced.
-- **N2 Least privilege.** The key has only these permissions: `album.read`, `user.read`, `albumUser.create`, `albumUser.update`.
-- **N3 Access.** Anyone who can use the app acts as Tibor on the albums, so it sits behind Cloudflare Access with Google login, and only Tibor's account is allowed. The Access application is created before the public hostname, so the app is never open to the internet. The app itself has no login code.
+- **N1 Secrets.** The Immich URL and the list of email and API key pairs come from environment variables. A key never reaches the browser, the logs or Git. This repository is public, so a committed key must be treated as leaked and replaced.
+- **N2 Least privilege.** Each key has only these permissions: `album.read`, `user.read`, `albumUser.create`, `albumUser.update`.
+- **N3 Access.** The app sits behind Cloudflare Access with the same Google allow list as Immich. The backend checks the signed token from Cloudflare on every request and takes the user's email only from that token. The Access application is created before the public hostname, so the app is never open to the internet. The app has no login page of its own.
 - **N4 Cross-site requests.** Another website open in the same browser must not be able to trigger a share. The backend allows no cross-origin calls and accepts changes only as JSON.
 - **N5 Scale.** Comfortable with about 500 albums and 5 users. Requests to Immich run a few at a time, not all at once, because the server is a Raspberry Pi.
 - **N6 Startup.** Missing or invalid configuration stops the app at start with a clear message.
@@ -122,7 +128,9 @@ Facts that shape the design:
 
 ## 8. Technical frame
 
-- **Backend:** Rust. It holds the API key, talks to Immich, and gives the frontend a small JSON API.
+The systems around the app and their interfaces are in the [system context diagram](c4/01-system-context.md).
+
+- **Backend:** Rust. It checks who is signed in, holds the API keys, talks to Immich, and gives the frontend a small JSON API.
 - **Frontend:** React. It talks only to our backend, never to Immich.
 - **Preview logic:** a plain Rust function that takes albums, users and a role and returns the planned changes. It needs no network, so it is easy to test.
 
@@ -139,7 +147,8 @@ The libraries and the JSON API are chosen in the first implementation steps and 
 - A run with one failing album finishes the others and names the failed one.
 - Users who already had access end up with the chosen role.
 - Running the same operation again changes nothing.
-- The app runs on the home cluster behind Cloudflare Access, and only Tibor can open it.
+- Two signed-in people each see only their own albums.
+- The app runs on the home cluster behind Cloudflare Access, and a request without a valid Cloudflare token is refused.
 
 ## 11. Later, only if wanted
 
