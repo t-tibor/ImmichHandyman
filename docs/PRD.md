@@ -30,7 +30,7 @@ The app is also a project for learning Rust and React, so readable code is a req
 - Replacing Immich's own album pages: no photo viewing, uploading or editing.
 - Public share links.
 - Managing albums that other people own.
-- Serving several people, each with their own Immich key. **[assumed]**
+- Serving several people, each with their own Immich key.
 
 ## 3. User
 
@@ -89,7 +89,7 @@ One user: Tibor, the owner of the albums, in a desktop browser. **[assumed]** Th
 
 - **N1 Secrets.** The Immich URL and API key come from environment variables. The key never reaches the browser, the logs or Git. This repository is public, so a committed key must be treated as leaked and replaced.
 - **N2 Least privilege.** The key has only these permissions: `album.read`, `user.read`, `albumUser.create`.
-- **N3 Access.** Anyone who can use the app acts as Tibor on the albums, so it must not be reachable without protection. How is open question 1.
+- **N3 Access.** Anyone who can use the app acts as Tibor on the albums, so it sits behind Cloudflare Access with Google login, and only Tibor's account is allowed. The Access application is created before the public hostname, so the app is never open to the internet. The app itself has no login code.
 - **N4 Cross-site requests.** Another website open in the same browser must not be able to trigger a share. The backend allows no cross-origin calls and accepts changes only as JSON.
 - **N5 Scale.** Usable with 500 albums and 20 users. **[assumed]** Requests to Immich run a few at a time, not all at once, because the server is a Raspberry Pi.
 - **N6 Startup.** Missing or invalid configuration stops the app at start with a clear message.
@@ -127,10 +127,9 @@ The libraries and the JSON API are chosen in the first implementation steps and 
 
 ## 9. Open questions
 
-1. **Who can open the app, and from where?** Options: behind Cloudflare Access with only Tibor allowed, or only from the home network.
-2. **How many albums and recipients are there, roughly?** This confirms or changes N5.
-3. **Should a different existing role be changed?** The draft skips it and points it out. Changing it needs one more permission, `albumUser.update`.
-4. **Is a filter for "not yet shared with this person" needed in the first version?** It would help after uploading new albums.
+1. **How many albums and recipients are there, roughly?** This confirms or changes N5.
+2. **Should a different existing role be changed?** The draft skips it and points it out. Changing it needs one more permission, `albumUser.update`.
+3. **Is a filter for "not yet shared with this person" needed in the first version?** It would help after uploading new albums.
 
 ## 10. Done when
 
@@ -138,7 +137,7 @@ The libraries and the JSON API are chosen in the first implementation steps and 
 - The preview matched what happened.
 - A run with one failing album finishes the others and names the failed one.
 - Running the same operation again changes nothing.
-- The app runs on the home cluster with the protection chosen in question 1.
+- The app runs on the home cluster behind Cloudflare Access, and only Tibor can open it.
 
 ## 11. Later, only if wanted
 
