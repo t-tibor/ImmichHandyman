@@ -1,0 +1,11 @@
+# Secrets: the Immich URL and API key live here locally
+.env
+.env.*
+!.env.example
+
+# Rust
+target/
+
+# Node
+node_modules/
+dist/
